@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Trigonometry: Line & Plane</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4;
+        }
+        .container {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(22, 163, 74, 0.1);
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+        }
+        .svg-container {
+            width: 100%;
+            height: 500px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            background-color: #fafafa;
+            border-radius: 0.5rem;
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+        .btn {
+            transition: all 0.2s;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .text-halo {
+            stroke: white;
+            stroke-width: 5px;
+            stroke-linejoin: round;
+            paint-order: stroke;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <!-- Cover Page -->
+        <div id="cover-page">
+            <h1 class="text-4xl font-extrabold text-green-700 mb-4">3D Trigonometry</h1>
+            <h2 class="text-2xl font-semibold text-gray-600 mb-6">Angles between Lines and Planes</h2>
+            
+            <div class="space-y-4 text-gray-600 text-lg mb-8">
+                <p>Welcome! Please select a quiz mode to begin practicing:</p>
+            </div>
+
+            <!-- Menu Options -->
+            <div class="grid grid-cols-1 gap-4 max-w-md mx-auto">
+                <button id="btn-mode-cuboid" class="btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg shadow-md flex flex-col items-center justify-center">
+                    <span class="text-xl">1. Simple Rectangular Block</span>
+                    <span class="text-sm opacity-90 font-normal">Focus on Cuboids only</span>
+                </button>
+                
+                <button id="btn-mode-prism" class="btn bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-6 rounded-lg shadow-md flex flex-col items-center justify-center">
+                    <span class="text-xl">2. Triangular Prism</span>
+                    <span class="text-sm opacity-90 font-normal">Focus on Prisms only</span>
+                </button>
+                
+                <button id="btn-mode-mixed" class="btn bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-6 rounded-lg shadow-md flex flex-col items-center justify-center">
+                    <span class="text-xl">3. Mixed</span>
+                    <span class="text-sm opacity-90 font-normal">Combination of both shapes</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Page -->
+        <div id="quiz-page" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex items-center gap-3">
+                    <button id="quit-quiz-btn" class="btn bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs uppercase font-bold px-3 py-1 rounded transition-colors">Back</button>
+                    <span class="text-sm font-semibold text-gray-500 uppercase tracking-wide">Question <span id="q-current">1</span> / 10</span>
+                </div>
+                <span class="text-sm font-bold text-green-600 bg-green-100 px-3 py-1 rounded-full">Score: <span id="score-display">0</span></span>
+            </div>
+
+            <div class="svg-container" id="svg-wrapper">
+                <!-- SVG injected here -->
+            </div>
+
+            <div id="question-text" class="text-xl font-medium text-gray-800 mb-6 min-h-[60px]">
+                Loading...
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                <!-- Buttons injected here -->
+            </div>
+
+            <div id="solution-section" class="hidden bg-blue-50 border-l-4 border-blue-500 p-4 text-left rounded mb-6 fade-in">
+                <h3 class="font-bold text-blue-800 text-lg mb-2">Solution</h3>
+                <div id="solution-text" class="text-gray-700 space-y-3 text-lg leading-relaxed"></div>
+                <div class="mt-4 text-right">
+                    <button id="next-btn" class="btn bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg">
+                        Next Question &rarr;
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Page -->
+        <div id="result-page" class="hidden">
+            <h2 class="text-4xl font-bold text-gray-800 mb-4">Quiz Complete!</h2>
+            <div class="text-6xl mb-6">🏆</div>
+            <p class="text-lg font-semibold text-blue-600 mb-2">Mode: <span id="result-mode-display"></span></p>
+            <p class="text-2xl text-gray-700 mb-8">You scored <span id="final-score" class="font-bold text-green-600"></span> out of 10.</p>
+            <p id="feedback-text" class="text-lg text-gray-500 mb-8"></p>
+            <button id="restart-btn" class="btn bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg">
+                Back to Menu
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // --- Constants & State ---
+    const TOTAL_QUESTIONS = 10;
+    let currentQIndex = 0;
+    let score = 0;
+    let currentProblem = null;
+    let currentMode = 'mixed'; // 'cuboid', 'prism', or 'mixed'
+
+    // --- Geometry Definitions ---
+    
+    // 1. CUBOID
+    const CUBOID_VERTICES = {
+        A: [0, 0, 0], B: [1, 0, 0], C: [1, 1, 0], D: [0, 1, 0],
+        E: [0, 0, 1], F: [1, 0, 1], G: [1, 1, 1], H: [0, 1, 1]
+    };
+    const CUBOID_EDGES = [
+        ['A','B'], ['B','C'], ['C','D'], ['D','A'],
+        ['E','F'], ['F','G'], ['G','H'], ['H','E'],
+        ['A','E'], ['B','F'], ['C','G'], ['D','H']
+    ];
+
+    // 2. PRISM (Right-Angled Triangular Prism)
+    const PRISM_VERTICES = {
+        D: [0, 0, 0], C: [1, 0, 0], B: [1, 1, 0], A: [0, 1, 0],
+        E: [0, 0, 1], F: [1, 0, 1]
+    };
+    const PRISM_EDGES = [
+        ['D','C'], ['C','B'], ['B','A'], ['A','D'], // Base
+        ['D','E'], ['C','F'], // Verticals
+        ['E','F'], // Top Ridge
+        ['E','A'], ['F','B'] // Slopes
+    ];
+
+    // --- Problem Definitions ---
+
+    // CUBOID PROBLEMS
+    const CUBOID_PROBLEMS = [
+        {
+            text: "Calculate the angle between the body diagonal AG and the base plane ABCD.",
+            line: ['A', 'G'],
+            plane: ['A', 'B', 'C', 'D'],
+            calc: (L, W, H) => Math.atan(H / Math.sqrt(L*L + W*W)) * (180 / Math.PI),
+            explanation: (L, W, H, ans) => {
+                const ac = Math.sqrt(L*L + W*W).toFixed(2);
+                return `
+                    1. <strong>Projection:</strong> G projects to C on the base.<br>
+                    2. <strong>Triangle:</strong> Use <b>&Delta;ACG</b>.<br>
+                    3. <strong>Sides:</strong> GC=${H}, AC=&radic;(${L}<sup>2</sup>+${W}<sup>2</sup>)&approx;${ac}.<br>
+                    4. <strong>Result:</strong> tan(&theta;) = ${H}/${ac} &rArr; <b class="text-blue-700">&theta;&approx;${ans}&deg;</b>
+                `;
+            }
+        },
+        {
+            text: "Calculate the angle between the body diagonal AG and the side plane BCGF.",
+            line: ['A', 'G'],
+            plane: ['B', 'C', 'G', 'F'],
+            calc: (L, W, H) => Math.atan(L / Math.sqrt(W*W + H*H)) * (180 / Math.PI),
+            explanation: (L, W, H, ans) => {
+                const bg = Math.sqrt(W*W + H*H).toFixed(2);
+                return `
+                    1. <strong>Projection:</strong> A projects to B on the side plane.<br>
+                    2. <strong>Triangle:</strong> Use <b>&Delta;ABG</b>.<br>
+                    3. <strong>Sides:</strong> AB=${L}, BG=&radic;(${W}<sup>2</sup>+${H}<sup>2</sup>)&approx;${bg}.<br>
+                    4. <strong>Result:</strong> tan(&theta;) = ${L}/${bg} &rArr; <b class="text-blue-700">&theta;&approx;${ans}&deg;</b>
+                `;
+            }
+        },
+        {
+            text: "Calculate the angle between body diagonal CE and the front plane ABFE.",
+            line: ['C', 'E'],
+            plane: ['A', 'B', 'F', 'E'],
+            calc: (L, W, H) => Math.atan(W / Math.sqrt(L*L + H*H)) * (180 / Math.PI),
+            explanation: (L, W, H, ans) => {
+                const be = Math.sqrt(L*L + H*H).toFixed(2);
+                return `
+                    1. <strong>Projection:</strong> C projects to B on the front plane.<br>
+                    2. <strong>Triangle:</strong> Use <b>&Delta;CBE</b>.<br>
+                    3. <strong>Sides:</strong> CB=${W}, BE=&radic;(${L}<sup>2</sup>+${H}<sup>2</sup>)&approx;${be}.<br>
+                    4. <strong>Result:</strong> tan(&theta;) = ${W}/${be} &rArr; <b class="text-blue-700">&theta;&approx;${ans}&deg;</b>
+                `;
+            }
+        }
+    ];
+
+    // PRISM PROBLEMS
+    const PRISM_PROBLEMS = [
+        {
+            text: "Calculate the angle between the line BE and the base plane ABCD.",
+            line: ['B', 'E'],
+            plane: ['A', 'B', 'C', 'D'],
+            calc: (L, W, H) => {
+                const bd = Math.sqrt(W*W + L*L);
+                return Math.atan(H / bd) * (180 / Math.PI);
+            },
+            explanation: (L, W, H, ans) => {
+                const bd = Math.sqrt(W*W + L*L).toFixed(2);
+                return `
+                    1. <strong>Identify Projection:</strong> Point <b>E</b> is directly above <b>D</b>. So, the projection of E onto the base is <b>D</b>.<br>
+                    2. <strong>Identify Triangle:</strong> The angle required is <b class="text-green-600">&angle;EBD</b>. We use right-angled triangle <b>&Delta;EDB</b>.<br>
+                    3. <strong>Calculate Sides:</strong><br>
+                       • Opposite (ED) = <b>${H}</b> (Height)<br>
+                       • Adjacent (BD) = &radic;(AD<sup>2</sup> + AB<sup>2</sup>) = &radic;(${W}<sup>2</sup> + ${L}<sup>2</sup>) &approx; <b>${bd}</b><br>
+                    4. <strong>Result:</strong> tan(&theta;) = ${H}/${bd} &rArr; <b class="text-blue-700">&theta;&approx;${ans}&deg;</b>
+                `;
+            }
+        },
+        {
+            text: "Calculate the angle between the sloped plane ABFE and the base plane ABCD.",
+            line: ['A', 'E'], 
+            plane: ['A', 'B', 'C', 'D'],
+            calc: (L, W, H) => Math.atan(H / W) * (180 / Math.PI),
+            explanation: (L, W, H, ans) => {
+                return `
+                    1. <strong>Identify Slope:</strong> The line of greatest slope on the plane ABFE is the line <b>AE</b> (or BF).<br>
+                    2. <strong>Identify Triangle:</strong> The angle of inclination is <b class="text-green-600">&angle;EAD</b>. Use triangle <b>&Delta;EAD</b> on the side face.<br>
+                    3. <strong>Calculate Sides:</strong><br>
+                       • Opposite (ED) = <b>${H}</b><br>
+                       • Adjacent (AD) = <b>${W}</b><br>
+                    4. <strong>Result:</strong> tan(&theta;) = ${H}/${W} &rArr; <b class="text-blue-700">&theta;&approx;${ans}&deg;</b>
+                `;
+            }
+        },
+        {
+            text: "Calculate the angle between the line BF and the vertical back plane CDEF.",
+            line: ['B', 'F'],
+            plane: ['C', 'D', 'E', 'F'],
+            calc: (L, W, H) => Math.atan(W / H) * (180 / Math.PI),
+            explanation: (L, W, H, ans) => {
+                return `
+                    1. <strong>Identify Projection:</strong> The projection of <b>B</b> onto the back plane CDEF is <b>C</b>.<br>
+                    2. <strong>Identify Triangle:</strong> The angle is <b class="text-green-600">&angle;BFC</b>. Use triangle <b>&Delta;BCF</b>.<br>
+                    3. <strong>Calculate Sides:</strong><br>
+                       • Opposite (BC) = <b>${W}</b><br>
+                       • Adjacent (CF) = <b>${H}</b><br>
+                    4. <strong>Result:</strong> tan(&theta;) = ${W}/${H} &rArr; <b class="text-blue-700">&theta;&approx;${ans}&deg;</b>
+                `;
+            }
+        }
+    ];
+
+    // --- Visualization Helpers ---
+
+    function project3D(x, y, z, L, W, H) {
+        const scale = 160 / Math.max(L, W, H);
+        const sx = x * L * scale; 
+        const sz = y * W * scale; 
+        const sy = z * H * scale; 
+
+        const centerX = 200;
+        const centerY = 330; 
+
+        const angle = -45 * (Math.PI / 180);
+        const depthScale = 0.5;
+
+        const px = centerX + (sx + sz * depthScale * Math.cos(angle)) - (L*scale*0.5);
+        const py = centerY - (sy - sz * depthScale * Math.sin(angle)) - (H*scale*0.5);
+
+        return { x: px, y: py };
+    }
+
+    function generateProblem() {
+        const L = Math.floor(Math.random() * 6) + 6;
+        const W = Math.floor(Math.random() * 6) + 6;
+        const H = Math.floor(Math.random() * 6) + 6;
+
+        let isPrism;
+        if (currentMode === 'cuboid') {
+            isPrism = false;
+        } else if (currentMode === 'prism') {
+            isPrism = true;
+        } else {
+            // Mixed mode: 40% chance of Prism, 60% Cuboid
+            isPrism = Math.random() < 0.4;
+        }
+        
+        let scenario;
+        if (isPrism) {
+            scenario = PRISM_PROBLEMS[Math.floor(Math.random() * PRISM_PROBLEMS.length)];
+        } else {
+            scenario = CUBOID_PROBLEMS[Math.floor(Math.random() * CUBOID_PROBLEMS.length)];
+        }
+
+        const correctAnswer = scenario.calc(L, W, H);
+
+        const options = new Set();
+        options.add(correctAnswer.toFixed(1));
+
+        while (options.size < 4) {
+            let fake;
+            const r = Math.random();
+            if (r < 0.33) fake = 90 - correctAnswer;
+            else if (r < 0.66) fake = correctAnswer + (Math.random() * 10 - 5);
+            else fake = Math.random() * 70 + 10;
+            
+            if (fake > 0 && fake < 90) options.add(fake.toFixed(1));
+        }
+
+        return {
+            L, W, H,
+            type: isPrism ? 'prism' : 'cuboid',
+            scenario,
+            correctAnswer: correctAnswer.toFixed(1),
+            options: Array.from(options).sort((a, b) => a - b)
+        };
+    }
+
+    // --- Rendering ---
+
+    // New helper to draw a right angle symbol
+    function drawRightAngle(svg, pVertex, pLeg1, pLeg2) {
+        // Calculate unit vectors along the legs
+        const size = 15; // Size of the square symbol
+        
+        const dx1 = pLeg1.x - pVertex.x;
+        const dy1 = pLeg1.y - pVertex.y;
+        const len1 = Math.sqrt(dx1*dx1 + dy1*dy1) || 1;
+        
+        const dx2 = pLeg2.x - pVertex.x;
+        const dy2 = pLeg2.y - pVertex.y;
+        const len2 = Math.sqrt(dx2*dx2 + dy2*dy2) || 1;
+
+        // Points for the square
+        const p1 = { x: pVertex.x + (dx1/len1) * size, y: pVertex.y + (dy1/len1) * size };
+        const p2 = { x: pVertex.x + (dx2/len2) * size, y: pVertex.y + (dy2/len2) * size };
+        // The corner of the square is p1 + p2 - pVertex
+        const pCorner = { x: p1.x + p2.x - pVertex.x, y: p1.y + p2.y - pVertex.y };
+
+        return `<polyline points="${p1.x},${p1.y} ${pCorner.x},${pCorner.y} ${p2.x},${p2.y}" fill="none" stroke="#6b7280" stroke-width="1.5" />`;
+    }
+
+    function renderShape(problem) {
+        const { L, W, H, type, scenario } = problem;
+        const highlightLine = scenario.line;
+        const highlightPlane = scenario.plane;
+
+        const verticesDef = (type === 'prism') ? PRISM_VERTICES : CUBOID_VERTICES;
+        const edgesDef = (type === 'prism') ? PRISM_EDGES : CUBOID_EDGES;
+
+        const points = {};
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+        for (const [key, v] of Object.entries(verticesDef)) {
+            points[key] = project3D(v[0], v[1], v[2], L, W, H);
+            minX = Math.min(minX, points[key].x);
+            maxX = Math.max(maxX, points[key].x);
+            minY = Math.min(minY, points[key].y);
+            maxY = Math.max(maxY, points[key].y);
+        }
+
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+
+        let svg = `<svg viewBox="0 0 400 500" class="w-full h-full">`;
+
+        // Draw Plane
+        if (highlightPlane) {
+            const pts = highlightPlane.map(k => `${points[k].x},${points[k].y}`).join(" ");
+            svg += `<polygon points="${pts}" fill="rgba(34, 197, 94, 0.15)" stroke="none" />`;
+        }
+
+        // Draw Right Angle for Prism
+        if (type === 'prism') {
+            // Side right angle: D (between DA and DE)
+            svg += drawRightAngle(svg, points['D'], points['A'], points['E']);
+            // Base right angle: D (between DA and DC)
+            svg += drawRightAngle(svg, points['D'], points['A'], points['C']);
+        }
+        
+        // Removed Right Angle for Cuboid per user request
+
+        // Draw Edges
+        edgesDef.forEach(edge => {
+            const p1 = points[edge[0]];
+            const p2 = points[edge[1]];
+            svg += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" />`;
+        });
+
+        // Draw Highlights
+        if (highlightPlane) {
+             for(let i=0; i<highlightPlane.length; i++) {
+                 const k1 = highlightPlane[i];
+                 const k2 = highlightPlane[(i+1)%highlightPlane.length];
+                 const p1 = points[k1];
+                 const p2 = points[k2];
+                 svg += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#22c55e" stroke-width="4" stroke-opacity="0.6" />`;
+             }
+        }
+        if (highlightLine) {
+            const p1 = points[highlightLine[0]];
+            const p2 = points[highlightLine[1]];
+            svg += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#dc2626" stroke-width="5" stroke-linecap="round" />`;
+        }
+
+        // Draw Vertices and Labels
+        for (const [key, p] of Object.entries(points)) {
+            let vx = p.x - cx;
+            let vy = p.y - cy;
+            const mag = Math.sqrt(vx*vx + vy*vy) || 1;
+            
+            const dist = 35;
+            const lx = p.x + (vx / mag) * dist;
+            const ly = p.y + (vy / mag) * dist;
+
+            svg += `<circle cx="${p.x}" cy="${p.y}" r="5" fill="#374151" />`;
+            svg += `<text x="${lx}" y="${ly}" class="text-halo" font-size="20" font-weight="bold" fill="white" text-anchor="middle" dominant-baseline="middle">${key}</text>`;
+            svg += `<text x="${lx}" y="${ly}" font-size="20" font-weight="bold" fill="#1f2937" text-anchor="middle" dominant-baseline="middle">${key}</text>`;
+        }
+
+        // Draw Dimensions
+        const drawDim = (p1, p2, text, offsetX, offsetY) => {
+            const mx = (p1.x + p2.x) / 2 + offsetX;
+            const my = (p1.y + p2.y) / 2 + offsetY;
+            svg += `<text x="${mx}" y="${my}" class="text-halo" font-size="18" font-weight="bold" fill="white" text-anchor="middle" dominant-baseline="middle">${text}</text>`;
+            svg += `<text x="${mx}" y="${my}" font-size="18" font-weight="bold" fill="#4b5563" text-anchor="middle" dominant-baseline="middle">${text}</text>`;
+        };
+
+        if (type === 'cuboid') {
+            drawDim(points['A'], points['B'], `L=${L}`, 0, 35);
+            drawDim(points['B'], points['C'], `W=${W}`, 45, 10);
+            drawDim(points['A'], points['E'], `H=${H}`, -35, 0);
+        } else {
+            // Prism Dimensions (Updated positions)
+            // AB is Length (Back). D-C is Length (Front).
+            // We use D-C for clear visibility at bottom.
+            drawDim(points['D'], points['C'], `L=${L}`, 0, 35);
+            
+            // Width/Depth. A-D is Left Depth. C-B is Right Depth.
+            // Move W to C-B (Right side) to avoid H on left.
+            drawDim(points['C'], points['B'], `W=${W}`, 45, 10);
+            
+            // Height. D-E is front-left vertical.
+            drawDim(points['D'], points['E'], `H=${H}`, -35, 0);
+        }
+
+        svg += `</svg>`;
+        return svg;
+    }
+
+    // --- Interaction ---
+
+    function loadQuestion() {
+        if (currentQIndex >= TOTAL_QUESTIONS) {
+            showResults();
+            return;
+        }
+
+        document.getElementById('solution-section').classList.add('hidden');
+        document.getElementById('options-container').innerHTML = '';
+        
+        currentProblem = generateProblem();
+        
+        document.getElementById('q-current').textContent = currentQIndex + 1;
+        
+        // Dynamic dimension text based on shape type
+        let dimText = "";
+        if (currentProblem.type === 'cuboid') {
+            dimText = `Dimensions: AB = ${currentProblem.L}, BC = ${currentProblem.W}, AE = ${currentProblem.H}`;
+        } else {
+            // Prism: matches renderShape logic
+            // L is DC, W is CB, H is DE
+            dimText = `Dimensions: DC = ${currentProblem.L}, CB = ${currentProblem.W}, DE = ${currentProblem.H}`;
+        }
+
+        document.getElementById('question-text').innerHTML = `
+            ${currentProblem.scenario.text}<br>
+            <span class="text-sm text-gray-500 block mt-2">${dimText}</span>
+        `;
+
+        const svg = renderShape(currentProblem);
+        document.getElementById('svg-wrapper').innerHTML = svg;
+
+        const container = document.getElementById('options-container');
+        currentProblem.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = "btn bg-white border-2 border-green-500 text-green-700 font-bold py-3 px-4 rounded-lg hover:bg-green-50 text-lg";
+            btn.textContent = `${opt}°`;
+            btn.onclick = () => handleAnswer(opt, btn);
+            container.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(choice, btn) {
+        const buttons = document.querySelectorAll('#options-container button');
+        buttons.forEach(b => b.disabled = true);
+
+        if (choice === currentProblem.correctAnswer) {
+            score++;
+            btn.classList.replace('border-green-500', 'border-green-600');
+            btn.classList.replace('bg-white', 'bg-green-500');
+            btn.classList.replace('text-green-700', 'text-white');
+            document.getElementById('score-display').textContent = score;
+        } else {
+            btn.classList.replace('border-green-500', 'border-red-500');
+            btn.classList.replace('bg-white', 'bg-red-500');
+            btn.classList.replace('text-green-700', 'text-white');
+            
+            buttons.forEach(b => {
+                if (b.textContent.includes(currentProblem.correctAnswer)) {
+                    b.classList.add('bg-green-100', 'border-green-600');
+                }
+            });
+        }
+
+        document.getElementById('solution-section').classList.remove('hidden');
+        document.getElementById('solution-text').innerHTML = currentProblem.scenario.explanation(
+            currentProblem.L, currentProblem.W, currentProblem.H, currentProblem.correctAnswer
+        );
+    }
+
+    function showResults() {
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        document.getElementById('final-score').textContent = score;
+        
+        // Display the mode
+        const modeNames = {
+            'cuboid': 'Simple Rectangular Block',
+            'prism': 'Triangular Prism',
+            'mixed': 'Mixed'
+        };
+        document.getElementById('result-mode-display').textContent = modeNames[currentMode] || 'Unknown';
+
+        let msg = "Keep practicing!";
+        if (score === 10) msg = "Perfect score! Outstanding!";
+        else if (score > 7) msg = "Great job! You know your 3D shapes.";
+        document.getElementById('feedback-text').textContent = msg;
+    }
+
+    function startQuiz(mode) {
+        currentMode = mode;
+        score = 0;
+        currentQIndex = 0;
+        document.getElementById('score-display').textContent = '0';
+        document.getElementById('cover-page').classList.add('hidden');
+        document.getElementById('result-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function showMenu() {
+        document.getElementById('result-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('cover-page').classList.remove('hidden');
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('btn-mode-cuboid').addEventListener('click', () => startQuiz('cuboid'));
+    document.getElementById('btn-mode-prism').addEventListener('click', () => startQuiz('prism'));
+    document.getElementById('btn-mode-mixed').addEventListener('click', () => startQuiz('mixed'));
+    
+    document.getElementById('quit-quiz-btn').addEventListener('click', showMenu);
+    document.getElementById('restart-btn').addEventListener('click', showMenu);
+    document.getElementById('next-btn').addEventListener('click', () => {
+        currentQIndex++;
+        loadQuestion();
+    });
+
+})();
+</script>
+</body>
+</html>
